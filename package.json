@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
-    "check": "node scripts/validate.js"
+    "check": "node scripts/validate.js",
+    "package": "sh scripts/package.sh"
   },
   "keywords": [],
   "author": "",

@@ -2,6 +2,8 @@
 
 小学数学错题本 + 知识图谱。浏览器打开即用，数据存在云端 PostgreSQL（Neon），按账号隔离。
 
+> **云端部署**：本应用已适配阿里云函数计算（FC）Web 函数形态，见 [docs/FC_DEPLOY.md](docs/FC_DEPLOY.md)（含控制台步骤、环境变量、打包命令 `npm run package`）。
+
 ## 功能
 
 - **驾驶舱**：知识点、单元、题库/记录数、今天到期数，掌握分布与 12 册课程卡片
@@ -15,7 +17,7 @@
 - Node.js + Express，无前端构建步骤（原生 ES Module + CSS）
 - PostgreSQL（`pg`），服务启动时自动建表
 - 认证：scrypt 密码哈希 + HMAC 签名 Cookie
-- 部署：Dockerfile，适配 Northflank / 任意容器平台
+- 部署：阿里云 FC Web 函数（Zip 包）或 Dockerfile，见 docs/FC_DEPLOY.md
 
 ## 本地运行
 
@@ -51,6 +53,8 @@ npm start              # http://localhost:3000
 server.js          Express 服务：建表、认证、数据 API、导出
 seed/data.js       课程目录 / 课标 / 题库 / 作答记录演示数据
 scripts/validate.js 数据自检
+scripts/package.sh FC 部署打包脚本（产出 code.zip）
 public/            前端（index.html、styles.css、js/）
-Dockerfile         容器构建
+docs/FC_DEPLOY.md  阿里云 FC 部署指南
+Dockerfile         容器构建（FC 镜像部署备选）
 ```

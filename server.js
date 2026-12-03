@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { buildCurriculum, STANDARDS, QUESTIONS, ATTEMPTS, SETTINGS, BOOKS } from './seed/data.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PORT = process.env.PORT || 3000;
+// 阿里云 FC Web 函数（custom runtime/容器）要求监听 9000；本地开发若无 PORT 则用 3000
+const PORT = Number(process.env.PORT) || (process.env.FC_FUNCTION_NAME ? 9000 : 3000);
 const SESSION_SECRET = process.env.SESSION_SECRET || '';
 const DATABASE_URL = process.env.DATABASE_URL || '';
 
@@ -22,6 +23,9 @@ pg.types.setTypeParser(1082, (v) => v);
 const pool = new pg.Pool({
   connectionString: DATABASE_URL,
   max: 5,
+  statement_timeout: 15000,
+  connectionTimeoutMillis: 10000,
+  idle_in_transaction_session_timeout: 20000,
   ssl: DATABASE_URL.includes('sslmode=require') ? { rejectUnauthorized: false } : undefined,
 });
 
@@ -177,6 +181,16 @@ function seedRows(ownerId) {
   return { units, kps, ownerId };
 }
 
+/* 通用 multi-row INSERT 生成器：把 N 行拼成一条 VALUES 语句,
+ * FC 场景下避免几百次往返 Neon 造成的超时 */
+function buildBulkValues(rows, startAt = 1) {
+  // rows: Array<Array<value>>，startAt: 起始参数下标 $N
+  return rows.map((r, ri) => {
+    const base = startAt - 1 + ri * r.length;
+    return '(' + r.map((_, i) => '$' + (base + 1 + i)).join(',') + ')';
+  }).join(',');
+}
+
 async function seedUser(ownerId) {
   const { units, kps } = buildDemoBundle();
   const client = await pool.connect();
@@ -188,41 +202,45 @@ async function seedUser(ownerId) {
        ON CONFLICT (owner_id) DO NOTHING`,
       [ownerId, SETTINGS.student, SETTINGS.textbook, SETTINGS.standard, SETTINGS.baseDate, SETTINGS.notes]
     );
-    for (const u of units) {
-      await client.query(
-        `INSERT INTO lw_curriculum (owner_id,code,grade,volume,book_code,book_name,unit_no,unit_name,unit_type,standard_codes,kp_count)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT DO NOTHING`,
-        [ownerId, u.code, u.grade, u.volume, u.bookCode, u.bookName, u.unitNo, u.unitName, u.unitType, u.standardCodes, u.kpCount]
-      );
-    }
-    for (const k of kps) {
-      await client.query(
-        `INSERT INTO lw_knowledge_points (owner_id,code,name,short_name,grade_volume,book_code,unit_code,unit_name,standard_codes,prereq_codes)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT DO NOTHING`,
-        [ownerId, k.code, k.name, k.shortName, k.gradeVolume, k.bookCode, k.unitCode, k.unitName, k.standardCodes, k.prereqCodes]
-      );
-    }
-    for (const s of STANDARDS) {
-      await client.query(
-        `INSERT INTO lw_standards (owner_id,code,stage,domain,topic,requirement,basis)
-         VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`,
-        [ownerId, s.code, s.stage, s.domain, s.topic, s.requirement, s.basis]
-      );
-    }
-    for (const q of QUESTIONS) {
-      await client.query(
-        `INSERT INTO lw_questions (owner_id,qno,kp_code,type,difficulty,stem,answer,explanation,created_date,source)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT DO NOTHING`,
-        [ownerId, q.qno, q.kp, q.type, q.difficulty, q.stem, q.answer, q.explanation, '2026-11-18', q.source]
-      );
-    }
-    for (const a of ATTEMPTS) {
-      await client.query(
-        `INSERT INTO lw_attempts (owner_id,record_no,test_date,test_name,qno,answer,verdict,error_type,kp_code)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT DO NOTHING`,
-        [ownerId, a.no, a.date, a.test, a.qno, a.answer, a.verdict, a.error || '', a.kp]
-      );
-    }
+
+    // 各表映射成「行数组」，由 buildBulkValues 拼成单条 multi-row INSERT
+    // （FC 连美国区 Neon 往返延迟高，逐条 insert 会撞超时；255 点 × 10 列 = 2550 参数，远低于 65535 上限）
+    const curriculumRows = units.map((u) => [ownerId, u.code, u.grade, u.volume, u.bookCode, u.bookName, u.unitNo, u.unitName, u.unitType, u.standardCodes, u.kpCount]);
+    const kpRows = kps.map((k) => [ownerId, k.code, k.name, k.shortName, k.gradeVolume, k.bookCode, k.unitCode, k.unitName, k.standardCodes, k.prereqCodes]);
+    const stdRows = STANDARDS.map((s) => [ownerId, s.code, s.stage, s.domain, s.topic, s.requirement, s.basis]);
+    const qRows = QUESTIONS.map((q) => [ownerId, q.qno, q.kp, q.type, q.difficulty, q.stem, q.answer, q.explanation, '2026-11-18', q.source]);
+    const attRows = ATTEMPTS.map((a) => [ownerId, a.no, a.date, a.test, a.qno, a.answer, a.verdict, a.error || '', a.kp]);
+
+    await client.query(
+      `INSERT INTO lw_curriculum (owner_id,code,grade,volume,book_code,book_name,unit_no,unit_name,unit_type,standard_codes,kp_count)
+       VALUES ${buildBulkValues(curriculumRows)} ON CONFLICT DO NOTHING`,
+      curriculumRows.flat()
+    );
+
+    await client.query(
+      `INSERT INTO lw_knowledge_points (owner_id,code,name,short_name,grade_volume,book_code,unit_code,unit_name,standard_codes,prereq_codes)
+       VALUES ${buildBulkValues(kpRows)} ON CONFLICT DO NOTHING`,
+      kpRows.flat()
+    );
+
+    await client.query(
+      `INSERT INTO lw_standards (owner_id,code,stage,domain,topic,requirement,basis)
+       VALUES ${buildBulkValues(stdRows)} ON CONFLICT DO NOTHING`,
+      stdRows.flat()
+    );
+
+    await client.query(
+      `INSERT INTO lw_questions (owner_id,qno,kp_code,type,difficulty,stem,answer,explanation,created_date,source)
+       VALUES ${buildBulkValues(qRows)} ON CONFLICT DO NOTHING`,
+      qRows.flat()
+    );
+
+    await client.query(
+      `INSERT INTO lw_attempts (owner_id,record_no,test_date,test_name,qno,answer,verdict,error_type,kp_code)
+       VALUES ${buildBulkValues(attRows)} ON CONFLICT DO NOTHING`,
+      attRows.flat()
+    );
+
     await client.query('COMMIT');
   } catch (err) {
     await client.query('ROLLBACK');
@@ -473,10 +491,20 @@ app.get('/api/meta', (req, res) => {
   });
 });
 
-/* ---------- 启动 ---------- */
+/* ---------- 启动 ----------
+ * 本地：PORT 默认 3000；
+ * 阿里云 FC Web 函数：平台要求监听 9000，且实例地址不是 0.0.0.0 时（FC 沙箱偶发）需跟随环境变量。
+ */
+const LISTEN_HOST = process.env.FC_LISTEN_HOST || '0.0.0.0';
+
 initSchema()
   .then(() => {
-    app.listen(PORT, () => console.log(`学习工作台已启动: http://localhost:${PORT}`));
+    const server = app.listen(PORT, LISTEN_HOST, () => console.log(`学习工作台已启动: http://${LISTEN_HOST}:${PORT}`));
+    // FC 沙箱下偶发 SIGTERM 未退出，这里同步关连接池，避免下一次冷启动撞上旧句柄
+    process.on('SIGTERM', () => {
+      server.close(() => pool.end().then(() => process.exit(0)));
+      setTimeout(() => { pool.end().finally(() => process.exit(0)); }, 3000).unref();
+    });
   })
   .catch((err) => {
     console.error('数据库初始化失败:', err.message);
