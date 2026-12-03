@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>学习工作台 · 小学数学错题本与知识图谱</title>
+<meta name="description" content="小学数学错题本：256 个知识点、错题排队、知识图谱与云端作答记录。">
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f6fed'/%3E%3Cpath d='M18 44V22h8l6 12 6-12h8v22' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg class="ic" viewBox="0 0 24 24" style="width:21px;height:21px"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="M4 10v5c0 2 3.6 4 8 4s8-2 8-4v-5"/></svg>
+    </div>
+    <div>
+      <h1>学习工作台</h1>
+      <p>小学数学 · 错题本与知识图谱</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span id="statusPill" class="status-pill demo"><span class="dot"></span><span id="statusText">演示数据</span></span>
+    <button id="refreshBtn" class="btn ghost"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>刷新云端数据</button>
+    <button id="authBtn" class="btn primary"><svg class="ic" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span id="authBtnText">登录</span></button>
+  </div>
+</header>
+
+<div class="banner" id="banner">未登录：当前展示的是内置演示副本，记的内容不会保存。登录后数据写入你自己的云端账号。</div>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="dash" role="tab"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>驾驶舱</button>
+  <button class="tab" data-tab="graph" role="tab"><svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M7 7.4 10.4 16M16.9 7.4 13.6 16M7.2 6h9.6"/></svg>知识图谱</button>
+  <button class="tab" data-tab="queue" role="tab"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/><path d="m9 16 2 2 4-4"/></svg>错题排队</button>
+  <button class="tab" data-tab="kps" role="tab"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M8 7h8M8 11h8"/></svg>知识点</button>
+  <button class="tab" data-tab="bank" role="tab"><svg class="ic" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>题库</button>
+  <button class="tab" data-tab="records" role="tab"><svg class="ic" viewBox="0 0 24 24"><path d="M5 3h14v18H5z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>作答记录</button>
+</nav>
+
+<main>
+  <!-- 驾驶舱 -->
+  <section class="panel active" id="panel-dash">
+    <div class="stat-grid">
+      <div class="stat"><div class="k">知识点</div><div class="v" id="statKp">—<small>个</small></div><div class="k" id="statKpSub">覆盖 12 册</div></div>
+      <div class="stat"><div class="k">教材单元</div><div class="v" id="statUnit">—<small>个</small></div><div class="k" id="statUnitSub">人教版 2024 版</div></div>
+      <div class="stat"><div class="k">题库 / 记录</div><div class="v" id="statQuiz">—</div><div class="k" id="statQuizSub">答案已写死，只做比对</div></div>
+      <div class="stat warn"><div class="k">今天到期</div><div class="v" id="statDue">—<small>道</small></div><div class="k" id="statDueSub">按 +1/+3/+7/+14 天</div></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-head">
+        <h2>掌握分布</h2>
+        <span class="sub" id="masterySub">按最近一次测试计算</span>
+      </div>
+      <div class="mastery" id="masteryBar"></div>
+      <div class="m-legend" id="masteryLegend"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>12 册课程目录</h2>
+        <span class="sub">点一册，进入这一册的知识图谱</span>
+      </div>
+      <div class="book-grid" id="bookGrid"></div>
+    </div>
+
+    <p class="footnote" id="dashNote"></p>
+  </section>
+
+  <!-- 知识图谱 -->
+  <section class="panel" id="panel-graph">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>知识图谱</h2>
+          <div class="sub">圆点是知识点，箭头是「先学会 → 后学习」；点圆点看它依赖谁、谁依赖它。</div>
+        </div>
+        <div class="graph-toolbar">
+          <select class="select" id="graphBook"></select>
+          <input class="input" id="graphSearch" placeholder="按名字定位，如 分与合">
+          <label class="chk"><input type="checkbox" id="weakOnly">只看薄弱链路</label>
+          <button class="btn sm ghost" id="graphReset">重置视图</button>
+        </div>
+      </div>
+      <div class="graph-wrap">
+        <div class="canvas-box">
+          <svg id="graphSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="graph-legend">
+            <span><i class="sw green"></i>掌握</span>
+            <span><i class="sw amber"></i>半会</span>
+            <span><i class="sw red"></i>未过关</span>
+            <span><i class="sw gray"></i>未测</span>
+          </div>
+          <div class="graph-hint">滚轮缩放 · 拖动画布 · 圆点可拖动</div>
+        </div>
+        <aside class="detail" id="graphDetail">
+          <h3>点一个圆点</h3>
+          <p class="empty">这里会显示知识点的全名、课程标准、前置与后续、关联题目和错因。</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 错题排队 -->
+  <section class="panel" id="panel-queue">
+    <div class="card queue-card">
+      <div class="card-head">
+        <div class="queue-headline">
+          <svg class="ic" style="width:20px;height:20px;color:var(--amber)" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+          <div><strong id="queueHeadline">今天有 0 道题到期</strong><div class="sub" id="queueSub"></div></div>
+        </div>
+        <div class="toolbar-row">
+          <select class="select" id="dueBase">
+            <option value="demo">按演示基准日</option>
+            <option value="today">按电脑今天</option>
+          </select>
+          <button class="btn sm ghost" id="queueGoRecords">记一笔</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="due-table">
+          <thead><tr><th>题号</th><th>知识点</th><th>题干</th><th>上次错因</th><th class="num">错的日子</th><th class="num">+1 天</th><th class="num">+3 天</th><th class="num">+7 天</th><th class="num">+14 天</th></tr></thead>
+          <tbody id="queueBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="footnote">重做做对，这一轮就算完成；再做错，四个日期从重做那天重新算。</p>
+  </section>
+
+  <!-- 知识点 -->
+  <section class="panel" id="panel-kps">
+    <div class="card">
+      <div class="card-head">
+        <div><h2>知识点</h2><div class="sub">每个点都是「一节课能学会、能检验」的一个能力。</div></div>
+      </div>
+      <div class="book-cards" id="bookCards"></div>
+      <div class="filters">
+        <input class="input" id="kpSearch" placeholder="搜索知识点、单元或编号">
+        <select class="select" id="kpMastery">
+          <option value="">全部状态</option>
+          <option value="green">掌握</option>
+          <option value="amber">半会</option>
+          <option value="red">未过关</option>
+          <option value="gray">未测</option>
+        </select>
+        <button class="btn sm ghost" id="kpClear">清除筛选</button>
+        <div class="spacer"></div>
+        <span class="count-note" id="kpCount"></span>
+      </div>
+      <div class="table-wrap" style="max-height:640px">
+        <table>
+          <thead><tr><th>编号</th><th>知识点</th><th>册次</th><th>单元</th><th>课标</th><th>前置</th><th>状态</th></tr></thead>
+          <tbody id="kpBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 题库 -->
+  <section class="panel" id="panel-bank">
+    <div class="card">
+      <div class="card-head">
+        <div><h2>题库</h2><div class="sub">答案在出题时写死，判题只做「一样 / 不一样」的比对。</div></div>
+        <input class="input" id="bankSearch" placeholder="搜索题干、知识点或题号">
+      </div>
+      <div class="table-wrap" style="max-height:680px">
+        <table>
+          <thead><tr><th>题号</th><th>知识点</th><th>题型</th><th>难度</th><th>题干</th><th>答案</th><th>解析</th></tr></thead>
+          <tbody id="bankBody"></tbody>
+        </table>
+      </div>
+      <div class="count-note" id="bankCount" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- 作答记录 -->
+  <section class="panel" id="panel-records">
+    <div class="card">
+      <div class="card-head">
+        <div><h2>记一笔</h2><div class="sub">选一道题、填孩子答案，网页拿题库里写死的答案比对，给出建议判定。</div></div>
+        <div class="toolbar-row">
+          <button class="btn sm ghost" id="exportCsv"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>导出记录 CSV</button>
+          <button class="btn sm ghost" id="exportSnap"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>完整快照</button>
+        </div>
+      </div>
+      <form id="recordForm" autocomplete="off">
+        <div class="form-grid">
+          <div class="field"><label for="recQ">选题目</label><select class="select" id="recQ"></select></div>
+          <div class="field"><label for="recDate">测试日期</label><input class="input" type="date" id="recDate"></div>
+          <div class="field"><label for="recTest">测试名</label><input class="input" id="recTest" placeholder="如：第 2 单元小测"></div>
+          <div class="field"><label for="recAnswer">孩子答案</label><input class="input" id="recAnswer" placeholder="照孩子写的填"></div>
+        </div>
+        <div class="verdict-box" id="verdictBox" style="margin-top:12px">
+          <span id="verdictText">选一道题并填写答案，这里会自动给出建议判定。</span>
+        </div>
+        <div class="form-grid" style="margin-top:12px">
+          <div class="field"><label for="recVerdict">最终判定</label>
+            <select class="select" id="recVerdict"><option value="">待判定</option><option value="对">对</option><option value="错">错</option></select>
+          </div>
+          <div class="field"><label for="recError">错因（判错必选）</label>
+            <select class="select" id="recError"><option value="">请选择</option><option>不会做</option><option>粗心</option><option>没读懂题</option></select>
+          </div>
+        </div>
+        <div class="err" id="recErr"></div>
+        <div class="form-actions">
+          <button type="button" class="btn ghost" id="recReset">清空</button>
+          <button type="submit" class="btn primary" id="recSubmit">保存这一笔</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div><h2>全部作答记录</h2><div class="sub" id="recordsSub"></div></div>
+        <button class="btn sm ghost" id="reloadBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>重新载入云端数据</button>
+      </div>
+      <div class="table-wrap" style="max-height:560px">
+        <table>
+          <thead><tr><th>记录号</th><th>日期</th><th>测试名</th><th>题号</th><th>孩子答案</th><th>判定</th><th>错因</th><th>知识点</th></tr></thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <p class="footnote" id="recordsNote"></p>
+  </section>
+</main>
+
+<!-- 登录 / 注册 -->
+<div class="modal" id="authModal" hidden>
+  <div class="mask" data-close="1"></div>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <button class="close" data-close="1" aria-label="关闭"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <h3 id="authTitle">登录学习工作台</h3>
+    <p class="m-sub" id="authSub">登录后，记的内容写进你自己的云端账号，按账号隔离。</p>
+    <form id="authForm">
+      <div class="field" id="authNameField" hidden><label for="authName">怎么称呼</label><input class="input" id="authName" placeholder="可留空"></div>
+      <div class="field"><label for="authEmail">邮箱</label><input class="input" id="authEmail" type="email" required placeholder="you@example.com"></div>
+      <div class="field"><label for="authPassword">密码</label><input class="input" id="authPassword" type="password" required minlength="6" placeholder="至少 6 位"></div>
+      <div class="err" id="authErr"></div>
+      <div class="form-actions"><button class="btn primary" type="submit" id="authSubmit">登录</button></div>
+      <div class="switch-line"><span id="authSwitchTip">还没有账号？</span><button type="button" class="link-btn" id="authSwitch">注册一个</button></div>
+      <p class="footnote" style="margin-top:10px">演示数据全是虚构的。换成真实孩子数据之前，请先想清楚数据存在云端这件事。</p>
+    </form>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>
