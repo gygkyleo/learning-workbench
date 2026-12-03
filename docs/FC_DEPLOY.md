@@ -57,3 +57,11 @@ FC 按量计费：月免费额度含 100 万次调用、400,000 GB-秒；本项�
 | 注册超时 | 执行超时时间调到 60s；确认连接串带 `sslmode=require` |
 | 数据没灌进去 | 日志查 `seedUser` 报错；多为连接串密码错或 Neon 休眠（首次访问会唤醒，约 0.5~1s） |
 | 改了代码想更新 | 重新 `npm run package` → 控制台代码处上传新 zip，或在 fcapp 项目目录用 Serverless Devs `s deploy` |
+
+## 六、当前线上形态（2026-12-04）
+
+- 函数地域：**ap-southeast-1（新加坡）**——选择海外地域是为了免 ICP 备案绑定自定义域名
+- 自定义域名：`http://www.surain-workbench.abrdns.com`（ClouDNS 免费 zone，CNAME → `1084177568202946.ap-southeast-1.fc.aliyuncs.com`）
+- 免费域名（abrdns.com）无法完成 ICP 备案，因此国内地域（cn-hangzhou 等）不可绑定自定义域名；已删除 cn-hangzhou 旧函数
+- 需要改 CNAME 时登录 ClouDNS（surain215@qq.com）操作；域名 DNS 由 ns71–ns74.cloudns.* 四台权威提供
+- HTTPS：后续可在阿里云数字证书服务申请免费证书（域名需 DNS 验证，TXT 记录加到 ClouDNS），然后在 `.deploy.yaml` 的 customDomain 增补 certConfig 后重新部署

@@ -9,7 +9,7 @@ resources:
   workbench:
     component: fc3
     props:
-      region: ${vars.region}
+      region: ap-southeast-1
       functionName: learning-workbench
       runtime: custom
       cpu: 0.35
@@ -34,3 +34,15 @@ resources:
               - PUT
               - DELETE
               - HEAD
+      customDomains:
+        - domainName: www.surain-workbench.abrdns.com
+          protocol: HTTP,HTTPS
+          routeConfigs:
+            - path: /*
+              methods:
+                - GET
+                - POST
+                - PATCH
+                - PUT
+                - DELETE
+                - HEAD
