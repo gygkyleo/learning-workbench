@@ -2,3 +2,9 @@ node_modules
 .env
 .temp
 *.log
+
+.deploy.yaml
+code.zip
+bin/node-linux
+.temp/fc-node*
+.temp/node*.tar.xz

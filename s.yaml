@@ -1,0 +1,36 @@
+edition: 3.0.0
+name: learning-workbench
+access: fcworkbench
+
+vars:
+  region: cn-hangzhou
+
+resources:
+  workbench:
+    component: fc3
+    props:
+      region: ${vars.region}
+      functionName: learning-workbench
+      runtime: custom
+      cpu: 0.35
+      memorySize: 512
+      diskSize: 512
+      timeout: 60
+      instanceConcurrency: 1
+      codeUri: ./
+      environmentVariables:
+        DATABASE_URL: ${env(DATABASE_URL)}
+        SESSION_SECRET: ${env(SESSION_SECRET)}
+        PORT: '9000'
+      triggers:
+        - triggerName: http
+          triggerType: http
+          triggerConfig:
+            authType: anonymous
+            methods:
+              - GET
+              - POST
+              - PATCH
+              - PUT
+              - DELETE
+              - HEAD
